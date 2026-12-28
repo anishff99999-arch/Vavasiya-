@@ -1,0 +1,154 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(value) {
+      return value is timestamp && value <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 120)) &&
+             data.avatarStyle is string && data.avatarStyle in ['ANIME', 'ORB'] &&
+             data.preferredLanguage is string && data.preferredLanguage.size() >= 2 && data.preferredLanguage.size() <= 16 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCloudMemory(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.key is string && data.key.size() >= 1 && data.key.size() <= 80 &&
+             data.value is string && data.value.size() >= 1 && data.value.size() <= 500 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCloudChatMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.sessionId is string && data.sessionId.size() >= 1 && data.sessionId.size() <= 80 &&
+             data.role is string && data.role in ['user', 'assistant', 'system'] &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 12000 &&
+             (!('providerLabel' in data) || data.providerLabel == null || (data.providerLabel is string && data.providerLabel.size() <= 60)) &&
+             (!('modelLabel' in data) || data.modelLabel == null || (data.modelLabel is string && data.modelLabel.size() <= 80)) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidCloudPlaylistTrack(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.artist is string && data.artist.size() >= 1 && data.artist.size() <= 100 &&
+             data.queryOrUrl is string && data.queryOrUrl.size() >= 1 && data.queryOrUrl.size() <= 250 &&
+             (!('durationLabel' in data) || data.durationLabel == null || (data.durationLabel is string && data.durationLabel.size() <= 20)) &&
+             data.favorite is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 1. User Profile (PII isolated strictly to owner)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'avatarStyle', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'avatarStyle', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'avatarStyle', 'preferredLanguage', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 2. Smart AI Memories
+      match /memories/{memoryId} {
+        allow get: if isOwner(userId) && isValidId(memoryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         incoming().keys().hasAll(['userId', 'key', 'value', 'category', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'key', 'value', 'category', 'createdAt', 'updatedAt']) &&
+                         isValidCloudMemory(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         isValidCloudMemory(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['key', 'value', 'category', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+
+      // 3. Conversation Messages
+      match /messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'sessionId', 'role', 'content', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'sessionId', 'role', 'content', 'providerLabel', 'modelLabel', 'createdAt']) &&
+                         isValidCloudChatMessage(incoming(), userId);
+
+        allow update: if false; // Messages are immutable audit records
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+
+      // 4. Playlist Tracks
+      match /tracks/{trackId} {
+        allow get: if isOwner(userId) && isValidId(trackId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(trackId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'artist', 'queryOrUrl', 'favorite', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'artist', 'queryOrUrl', 'durationLabel', 'favorite', 'createdAt', 'updatedAt']) &&
+                         isValidCloudPlaylistTrack(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(trackId) &&
+                         isValidCloudPlaylistTrack(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'artist', 'queryOrUrl', 'durationLabel', 'favorite', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(trackId);
+      }
+    }
+  }
+}

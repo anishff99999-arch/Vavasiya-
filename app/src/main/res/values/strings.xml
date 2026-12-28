@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">Bhavishya AI</string>
+    <string name="app_tagline">Your Future, Your Intelligence.</string>
+    <string name="notification_listener_label">Bhavishya AI Smart Detection</string>
+    <string name="channel_assistant_name">Bhavishya AI Assistant</string>
+    <string name="channel_assistant_desc">Persistent controls for background assistant and music playback</string>
+    <string name="channel_security_name">Bhavishya Security Alerts</string>
+    <string name="channel_security_desc">Suspicious access and anti-theft movement notifications</string>
+    <string name="channel_payments_name">Paytm Smart Detection</string>
+    <string name="channel_payments_desc">Incoming payment summaries and risk alerts</string>
+    <string name="desc_avatar">Bhavishya AI animated companion avatar</string>
+    <string name="desc_orb">Nova Flow glowing 3D energy orb</string>
+    <string name="desc_hero_banner">Bhavishya AI futuristic neural banner</string>
+    <string name="desc_send_message">Send message</string>
+    <string name="desc_voice_mic">Start or stop voice input</string>
+    <string name="desc_attach_image">Attach image from gallery</string>
+    <string name="desc_speak_reply">Read message aloud</string>
+    <string name="desc_copy_code">Copy code snippet</string>
+    <string name="desc_back">Navigate back</string>
+    <string name="disclaimer_payment">Never treat an unverified screenshot as proof of payment. Always verify inside your bank/Paytm app and enter your UPI PIN personally.</string>
+    <string name="disclaimer_lockscreen">Biometric authentication protects Bhavishya AI features and never bypasses Android\'s secure lock screen.</string>
+</resources>

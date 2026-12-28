@@ -1,0 +1,175 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Bhavishya AI user profile and cloud preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this profile."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional user email from Google Sign-In."
+        },
+        "avatarStyle": {
+          "type": "string",
+          "enum": ["ANIME", "ORB"],
+          "description": "Preferred visual presence mode."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "description": "Preferred voice/chat language tag (e.g., hi-IN, en-IN, en-US)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "displayName", "avatarStyle", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "CloudMemory": {
+      "title": "CloudMemory",
+      "description": "Personal smart AI memory fact synced securely per user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID."
+        },
+        "key": {
+          "type": "string",
+          "description": "Short label for the remembered fact."
+        },
+        "value": {
+          "type": "string",
+          "description": "Remembered detail value."
+        },
+        "category": {
+          "type": "string",
+          "description": "Category such as Preference, Profile, Project, or Contact."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "key", "value", "category", "createdAt", "updatedAt"]
+    },
+    "CloudChatMessage": {
+      "title": "CloudChatMessage",
+      "description": "Conversation history message synced across user devices.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID."
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Chat session identifier."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant", "system"],
+          "description": "Message speaker role."
+        },
+        "content": {
+          "type": "string",
+          "description": "Message text body."
+        },
+        "providerLabel": {
+          "type": "string",
+          "description": "AI provider name that produced the message."
+        },
+        "modelLabel": {
+          "type": "string",
+          "description": "AI model label."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "sessionId", "role", "content", "createdAt"]
+    },
+    "CloudPlaylistTrack": {
+      "title": "CloudPlaylistTrack",
+      "description": "Saved Auto Song Player track synced per user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Track title."
+        },
+        "artist": {
+          "type": "string",
+          "description": "Artist name."
+        },
+        "queryOrUrl": {
+          "type": "string",
+          "description": "Search query or URL for playback."
+        },
+        "durationLabel": {
+          "type": "string",
+          "description": "Display duration."
+        },
+        "favorite": {
+          "type": "boolean",
+          "description": "Whether this track is favorited."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "title", "artist", "queryOrUrl", "favorite", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and cloud preferences owned exclusively by userId."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/CloudMemory" },
+      "description": "User-owned smart AI memories synced across devices."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/CloudChatMessage" },
+      "description": "User-owned AI conversation messages."
+    },
+    "/users/{userId}/tracks/{trackId}": {
+      "schema": { "$ref": "#/entities/CloudPlaylistTrack" },
+      "description": "User-owned Auto Song Player playlist tracks."
+    }
+  }
+}

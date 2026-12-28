@@ -1,0 +1,6 @@
+{
+  "name": "Bhavishya AI",
+  "description": "Personal AI super assistant with Gemini AI, natural Hindi/English voice, animated avatar and 3D orb, security center, Paytm smart detection, Chrome assistant, music player, and coding assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
